@@ -1,0 +1,1995 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Cyber Runner 3D: Neon Rush — Mario & Racing Edition</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Orbitron:wght@600;800;900&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+        html, body {
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+            font-family: 'Inter', sans-serif;
+            background-color: #030712;
+            color: #f8fafc;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        .font-cyber {
+            font-family: 'Orbitron', sans-serif;
+        }
+        #game-container {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 1;
+        }
+        canvas {
+            display: block;
+            width: 100% !important;
+            height: 100% !important;
+            touch-action: none;
+        }
+        @keyframes pulseGlow {
+            0%, 100% {
+                box-shadow: 0 0 20px rgba(6, 182, 212, 0.55), 0 0 40px rgba(59, 130, 246, 0.25);
+            }
+            50% {
+                box-shadow: 0 0 30px rgba(6, 182, 212, 0.85), 0 0 60px rgba(217, 70, 239, 0.45);
+            }
+        }
+        .btn-arcade {
+            animation: pulseGlow 2.2s infinite ease-in-out;
+        }
+        .cyber-grid-overlay {
+            background-image: radial-gradient(rgba(56, 189, 248, 0.12) 1px, transparent 1px);
+            background-size: 24px 24px;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="game-container"></div>
+
+    <!-- HUD Atas -->
+    <header id="hud-bar" class="fixed top-3 left-3 right-3 z-20 flex flex-wrap items-start justify-between gap-2 pointer-events-none hidden">
+        <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+            <div class="px-3.5 py-2 rounded-2xl bg-slate-950/80 backdrop-blur-md border border-cyan-500/40 shadow-lg">
+                <div class="text-[10px] uppercase tracking-wider text-cyan-400 font-semibold">Skor</div>
+                <div id="hud-score" class="font-cyber text-lg sm:text-2xl font-extrabold text-white leading-tight">0</div>
+            </div>
+            <div class="px-3 py-2 rounded-2xl bg-slate-950/75 backdrop-blur-md border border-slate-700/70 shadow-lg">
+                <div class="text-[10px] uppercase tracking-wider text-amber-400 font-semibold">High Score</div>
+                <div id="hud-highscore" class="font-cyber text-sm sm:text-lg font-bold text-amber-300 leading-tight">0</div>
+            </div>
+            <div class="px-3.5 py-2 rounded-2xl bg-slate-950/80 backdrop-blur-md border border-indigo-500/40 shadow-lg min-w-[154px]">
+                <div class="flex items-center justify-between gap-2 text-[10px] uppercase tracking-wider font-semibold">
+                    <span id="hud-level-label" class="text-indigo-300">LVL 1</span>
+                    <span id="hud-progress-pct" class="text-cyan-300">0%</span>
+                </div>
+                <div class="w-full h-1.5 rounded-full bg-slate-800 overflow-hidden mt-1.5">
+                    <div id="hud-progress-bar" class="h-full bg-gradient-to-r from-cyan-400 to-fuchsia-500 transition-all duration-100" style="width: 0%"></div>
+                </div>
+            </div>
+        </div>
+
+        <div id="powerup-badges" class="flex items-center gap-2 mx-auto sm:mx-0">
+            <div id="badge-shield" class="hidden items-center gap-1.5 px-3 py-1.5 rounded-full bg-cyan-500/25 border border-cyan-400 text-cyan-200 text-xs font-semibold backdrop-blur-md shadow-lg">
+                <span>🛡️ Perisai Aktif</span>
+            </div>
+            <div id="badge-magnet" class="hidden items-center gap-1.5 px-3 py-1.5 rounded-full bg-fuchsia-500/25 border border-fuchsia-400 text-fuchsia-200 text-xs font-semibold backdrop-blur-md shadow-lg">
+                <span>🧲 Magnet: <span id="magnet-timer">10.0</span>d</span>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-2 ml-auto sm:ml-0">
+            <div class="px-3 py-2 rounded-2xl bg-slate-950/80 backdrop-blur-md border border-amber-500/40 shadow-lg text-right">
+                <div class="text-[10px] uppercase tracking-wider text-amber-400 font-semibold">Koin</div>
+                <div id="hud-coins" class="font-cyber text-sm sm:text-lg font-bold text-amber-300 leading-tight">0</div>
+            </div>
+            <div class="px-3 py-2 rounded-2xl bg-slate-950/80 backdrop-blur-md border border-fuchsia-500/40 shadow-lg text-right">
+                <div class="text-[10px] uppercase tracking-wider text-fuchsia-400 font-semibold">Combo</div>
+                <div id="hud-combo" class="font-cyber text-sm sm:text-lg font-bold text-fuchsia-300 leading-tight">x1</div>
+            </div>
+            <button id="mute-btn" type="button" class="pointer-events-auto p-3 rounded-2xl bg-slate-900/85 hover:bg-slate-800 border border-slate-700 text-slate-200 shadow-lg transition active:scale-95" title="Suara Hidup/Mati">
+                <span id="mute-icon" class="text-base">🔊</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Kontrol Sentuh Bawah -->
+    <div id="touch-controls" class="fixed bottom-4 left-4 right-4 z-20 flex items-center justify-between pointer-events-none hidden md:hidden">
+        <div class="flex items-center gap-2 pointer-events-auto">
+            <button id="btn-left" type="button" class="w-14 h-14 rounded-2xl bg-slate-900/75 active:bg-cyan-500/40 border border-cyan-400/40 backdrop-blur-md flex items-center justify-center text-white text-xl font-bold shadow-lg">
+                ◀
+            </button>
+            <button id="btn-right" type="button" class="w-14 h-14 rounded-2xl bg-slate-900/75 active:bg-cyan-500/40 border border-cyan-400/40 backdrop-blur-md flex items-center justify-center text-white text-xl font-bold shadow-lg">
+                ▶
+            </button>
+        </div>
+        <button id="btn-jump" type="button" class="pointer-events-auto px-6 h-14 rounded-2xl bg-gradient-to-r from-cyan-500/80 to-blue-600/80 active:from-cyan-400 active:to-blue-500 border border-cyan-300/50 backdrop-blur-md flex items-center justify-center text-white text-sm font-bold tracking-wider uppercase shadow-lg">
+            ▲ LOMPAT
+        </button>
+    </div>
+
+    <!-- Layar Mulai Game -->
+    <section id="start-screen" class="fixed inset-0 z-30 flex items-center justify-center p-3 sm:p-4 bg-slate-950/75 backdrop-blur-md cyber-grid-overlay overflow-y-auto">
+        <div class="w-full max-w-2xl rounded-3xl bg-slate-900/95 border border-cyan-500/40 p-5 sm:p-7 text-center shadow-2xl space-y-4 my-auto">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-cyan-500/15 border border-cyan-400/40 text-cyan-300 text-[11px] font-semibold tracking-wider uppercase">
+                    ⚡ Arcade Voxel 3D
+                </span>
+                <div class="text-xs text-slate-300">
+                    Rekor: <span id="start-highscore" class="font-cyber font-bold text-amber-300">0</span> •
+                    <span id="engine-status" class="font-semibold text-emerald-400">Siap Dimainkan</span>
+                </div>
+            </div>
+
+            <div>
+                <h1 class="font-cyber text-2xl sm:text-4xl font-black tracking-tight bg-gradient-to-r from-cyan-300 via-sky-400 to-fuchsia-400 bg-clip-text text-transparent">
+                    CYBER RUNNER 3D
+                </h1>
+                <p class="font-cyber text-xs sm:text-sm font-bold tracking-widest text-fuchsia-400 mt-0.5">
+                    CYBER • SUPER MARIO WORLD • TURBO RACING
+                </p>
+            </div>
+
+            <div class="text-left space-y-2">
+                <div class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">1. Pilih Karakter (Bentuk & Kemampuan Berbeda)</div>
+                <div id="character-grid" class="grid grid-cols-1 sm:grid-cols-3 gap-2"></div>
+            </div>
+
+            <div class="text-left space-y-2">
+                <div class="flex items-center justify-between text-[11px] uppercase tracking-wider text-slate-400 font-semibold">
+                    <span>2. Pilih Chapter & Mode Level</span>
+                    <span class="text-cyan-300 normal-case font-normal">Selesai Lv.1 → Langsung Lv.3</span>
+                </div>
+                <div id="level-grid" class="grid grid-cols-1 sm:grid-cols-3 gap-2"></div>
+            </div>
+
+            <div class="text-left text-xs text-slate-300 bg-slate-950/70 p-3 rounded-2xl border border-slate-800/80 flex flex-wrap items-center justify-between gap-2">
+                <span><strong class="text-cyan-300">Jalur:</strong> ◀/▶, A/D, Swipe</span>
+                <span><strong class="text-cyan-300">Lompat/Boost:</strong> Spasi, ▲, W, Tap</span>
+                <span><strong class="text-amber-300">🛡️/🧲:</strong> Power-up</span>
+            </div>
+
+            <button id="start-btn" type="button" class="btn-arcade w-full py-3.5 px-6 rounded-2xl font-cyber text-base sm:text-lg font-extrabold tracking-wider uppercase text-white bg-gradient-to-r from-cyan-500 via-blue-600 to-fuchsia-600 hover:from-cyan-400 hover:to-fuchsia-500 border border-cyan-300/50 transition transform active:scale-95 cursor-pointer">
+                ▶ MULAI PETUALANGAN
+            </button>
+        </div>
+    </section>
+
+    <!-- Layar Level Selesai -->
+    <section id="levelclear-screen" class="fixed inset-0 z-30 hidden items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md cyber-grid-overlay">
+        <div class="w-full max-w-md rounded-3xl bg-slate-900/95 border border-emerald-400/50 p-6 sm:p-8 text-center shadow-2xl space-y-5">
+            <div class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-emerald-500/20 border border-emerald-400 text-emerald-300 text-xs font-bold uppercase tracking-wider">
+                ✅ Zona Selesai
+            </div>
+
+            <div>
+                <h2 id="clear-title" class="font-cyber text-2xl sm:text-3xl font-black text-emerald-300 tracking-wide">
+                    LEVEL 1 SELESAI!
+                </h2>
+                <p id="clear-subtitle" class="text-xs sm:text-sm text-slate-300 mt-1.5">
+                    Jalur berikutnya: <span class="text-fuchsia-300 font-semibold">Level 3 — Turbo Circuit</span>
+                </p>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3 bg-slate-950/80 p-4 rounded-2xl border border-slate-800">
+                <div class="p-2.5 rounded-xl bg-slate-900/90 border border-slate-800">
+                    <div class="text-[11px] text-slate-400">Skor Saat Ini</div>
+                    <div id="clear-score" class="font-cyber text-xl font-extrabold text-white mt-0.5">0</div>
+                </div>
+                <div class="p-2.5 rounded-xl bg-slate-900/90 border border-slate-800">
+                    <div class="text-[11px] text-slate-400">Koin Terkumpul</div>
+                    <div id="clear-coins" class="font-cyber text-xl font-extrabold text-amber-300 mt-0.5">0</div>
+                </div>
+            </div>
+
+            <div class="flex flex-col gap-2.5">
+                <button id="next-level-btn" type="button" class="btn-arcade w-full py-3.5 px-6 rounded-2xl font-cyber text-sm sm:text-base font-extrabold tracking-wider uppercase text-white bg-gradient-to-r from-emerald-500 via-cyan-600 to-blue-600 hover:from-emerald-400 hover:to-blue-500 border border-emerald-300/50 transition transform active:scale-95 cursor-pointer">
+                    ⏭ LANJUT KE LEVEL 3
+                </button>
+                <button id="clear-menu-btn" type="button" class="w-full py-2.5 px-4 rounded-xl font-cyber text-xs font-bold tracking-wider uppercase text-slate-300 bg-slate-800/80 hover:bg-slate-800 border border-slate-700 transition cursor-pointer">
+                    ☰ MENU KARAKTER & LEVEL
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- Layar Game Over -->
+    <section id="gameover-screen" class="fixed inset-0 z-30 hidden items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md cyber-grid-overlay">
+        <div class="w-full max-w-md rounded-3xl bg-slate-900/95 border border-rose-500/50 p-6 sm:p-8 text-center shadow-2xl space-y-5">
+            <div id="new-record-badge" class="hidden inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-amber-500/20 border border-amber-400 text-amber-300 text-xs font-bold uppercase tracking-wider animate-bounce">
+                🏆 Rekor Baru Tercapai!
+            </div>
+
+            <div>
+                <h2 class="font-cyber text-3xl sm:text-4xl font-black text-rose-500 tracking-wide">
+                    GAME OVER
+                </h2>
+                <p id="gameover-level-info" class="text-xs sm:text-sm text-slate-400 mt-1">
+                    Terhenti di Level 1
+                </p>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3 bg-slate-950/80 p-4 rounded-2xl border border-slate-800">
+                <div class="p-2.5 rounded-xl bg-slate-900/90 border border-slate-800">
+                    <div class="text-[11px] text-slate-400">Skor Akhir</div>
+                    <div id="final-score" class="font-cyber text-xl sm:text-2xl font-extrabold text-white mt-0.5">0</div>
+                </div>
+                <div class="p-2.5 rounded-xl bg-slate-900/90 border border-slate-800">
+                    <div class="text-[11px] text-slate-400">High Score</div>
+                    <div id="final-highscore" class="font-cyber text-xl sm:text-2xl font-extrabold text-amber-300 mt-0.5">0</div>
+                </div>
+                <div class="p-2.5 rounded-xl bg-slate-900/90 border border-slate-800">
+                    <div class="text-[11px] text-slate-400">Koin Terkumpul</div>
+                    <div id="final-coins" class="font-cyber text-base sm:text-lg font-bold text-amber-400 mt-0.5">0</div>
+                </div>
+                <div class="p-2.5 rounded-xl bg-slate-900/90 border border-slate-800">
+                    <div class="text-[11px] text-slate-400">Combo Maksimal</div>
+                    <div id="final-combo" class="font-cyber text-base sm:text-lg font-bold text-fuchsia-400 mt-0.5">x1</div>
+                </div>
+            </div>
+
+            <div class="flex flex-col gap-2.5">
+                <button id="restart-btn" type="button" class="btn-arcade w-full py-3.5 px-6 rounded-2xl font-cyber text-base sm:text-lg font-extrabold tracking-wider uppercase text-white bg-gradient-to-r from-cyan-500 via-blue-600 to-fuchsia-600 hover:from-cyan-400 hover:to-fuchsia-500 border border-cyan-300/50 transition transform active:scale-95 cursor-pointer">
+                    ↻ ULANGI ZONA
+                </button>
+                <button id="gameover-menu-btn" type="button" class="w-full py-2.5 px-4 rounded-xl font-cyber text-xs font-bold tracking-wider uppercase text-slate-300 bg-slate-800/80 hover:bg-slate-800 border border-slate-700 transition cursor-pointer">
+                    ☰ PILIH KARAKTER & LEVEL
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <script>
+        (function () {
+            'use strict';
+
+            /**
+             * 1. KONFIGURASI KARAKTER & CHAPTER/LEVEL
+             */
+            const CHARACTERS = {
+                dash: {
+                    id: 'dash',
+                    name: 'Neon Dash',
+                    role: 'Seimbang',
+                    statText: 'Visor Cyber • Stabil & Lincah',
+                    speedMultiplier: 1.0,
+                    jumpMultiplier: 1.0,
+                    coinMultiplier: 1,
+                    jacketColor: 0x1d4ed8,
+                    jacketNeonColor: 0x38bdf8,
+                    visorColor: 0x00f0ff,
+                    shoeColor: 0xf43f5e
+                },
+                hopper: {
+                    id: 'hopper',
+                    name: 'Volt Hopper',
+                    role: 'Jump-Boots +22%',
+                    statText: 'Jet-Boots & Antena • Lompat Platform',
+                    speedMultiplier: 0.98,
+                    jumpMultiplier: 1.22,
+                    coinMultiplier: 1,
+                    jacketColor: 0x0f766e,
+                    jacketNeonColor: 0x2dd4bf,
+                    visorColor: 0x5eead4,
+                    shoeColor: 0xf59e0b
+                },
+                striker: {
+                    id: 'striker',
+                    name: 'Crimson Striker',
+                    role: 'Koin 2x & Turbo',
+                    statText: 'Armor Bahu & Fin • Cepat & 2x Koin',
+                    speedMultiplier: 1.06,
+                    jumpMultiplier: 1.04,
+                    coinMultiplier: 2,
+                    jacketColor: 0xbe123c,
+                    jacketNeonColor: 0xfb7185,
+                    visorColor: 0xfda4af,
+                    shoeColor: 0xe879f9
+                }
+            };
+
+            const LEVELS = {
+                1: {
+                    id: 1,
+                    chapter: 'Chapter 1: Neon Grid',
+                    name: 'Level 1',
+                    title: 'Outer Sector',
+                    difficulty: 'Mudah',
+                    badgeColor: 'text-emerald-300 border-emerald-500/40 bg-emerald-500/15',
+                    targetDistance: 520,
+                    baseSpeed: 22.0,
+                    maxSpeed: 34.0,
+                    accelPerSec: 0.45,
+                    spawnGapMin: 23,
+                    spawnGapMax: 29,
+                    doubleObstacleChance: 0.25,
+                    nextLevelId: 3, // Selesai Level 1 -> langsung ke Level 3
+                    env: {
+                        mode: 'cyber',
+                        bg: 0x030712,
+                        fogDensity: 0.0075,
+                        hemiSky: 0x38bdf8,
+                        hemiGround: 0x0f172a,
+                        hemiIntensity: 0.95,
+                        road: 0x090f1e,
+                        rail: 0xd946ef,
+                        divider: 0x00f0ff,
+                        stripColor: 0x1e3a8a
+                    }
+                },
+                2: {
+                    id: 2,
+                    chapter: 'Chapter 1: Retro World',
+                    name: 'Level 2',
+                    title: 'Super Mario World',
+                    difficulty: 'Menengah',
+                    badgeColor: 'text-amber-300 border-amber-500/40 bg-amber-500/15',
+                    targetDistance: 760,
+                    baseSpeed: 24.5,
+                    maxSpeed: 36.0,
+                    accelPerSec: 0.50,
+                    spawnGapMin: 21,
+                    spawnGapMax: 26,
+                    doubleObstacleChance: 0.45,
+                    nextLevelId: 3,
+                    env: {
+                        mode: 'mario',
+                        bg: 0x5c94fc,
+                        fogDensity: 0.0035,
+                        hemiSky: 0xffffff,
+                        hemiGround: 0x2e7d32,
+                        hemiIntensity: 1.25,
+                        road: 0xc84c0c,
+                        rail: 0x22c55e,
+                        divider: 0xfacc15,
+                        stripColor: 0x7c2d12
+                    }
+                },
+                3: {
+                    id: 3,
+                    chapter: 'Chapter 2: Turbo Racing',
+                    name: 'Level 3',
+                    title: 'Neon Grand Prix',
+                    difficulty: 'Sulit',
+                    badgeColor: 'text-rose-300 border-rose-500/40 bg-rose-500/15',
+                    targetDistance: 1050,
+                    baseSpeed: 35.0,
+                    maxSpeed: 60.0,
+                    accelPerSec: 0.95,
+                    spawnGapMin: 18,
+                    spawnGapMax: 23,
+                    doubleObstacleChance: 0.65,
+                    nextLevelId: null,
+                    env: {
+                        mode: 'racing',
+                        bg: 0x090d16,
+                        fogDensity: 0.0068,
+                        hemiSky: 0xf8fafc,
+                        hemiGround: 0x1e293b,
+                        hemiIntensity: 1.15,
+                        road: 0x1e293b, // Aspal sirkuit balap
+                        rail: 0xef4444, // Pembatas sirkuit merah-putih
+                        divider: 0xf8fafc, // Marka jalan putih
+                        stripColor: 0x475569
+                    }
+                }
+            };
+
+            /**
+             * 2. PEMUAT THREE.JS r128
+             */
+            function loadThreeJS(onReady, onError) {
+                if (window.THREE) {
+                    onReady();
+                    return;
+                }
+                const urls = [
+                    'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js',
+                    'https://unpkg.com/three@0.128.0/build/three.min.js'
+                ];
+                let idx = 0;
+
+                function tryNext() {
+                    if (idx >= urls.length) {
+                        onError('Gagal memuat mesin 3D. Periksa koneksi internet.');
+                        return;
+                    }
+                    const script = document.createElement('script');
+                    script.src = urls[idx++];
+                    script.async = true;
+                    script.onload = function () {
+                        if (window.THREE) onReady();
+                        else tryNext();
+                    };
+                    script.onerror = tryNext;
+                    document.head.appendChild(script);
+                }
+
+                tryNext();
+            }
+
+            /**
+             * 3. MESIN EFEK SUARA SINTETIS (WEB AUDIO API)
+             */
+            const SoundFX = (function () {
+                let ctx = null;
+                let muted = false;
+
+                function ensureContext() {
+                    if (!ctx) {
+                        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                        if (AudioCtx) ctx = new AudioCtx();
+                    }
+                    if (ctx && ctx.state === 'suspended') {
+                        ctx.resume().catch(() => {});
+                    }
+                    return ctx;
+                }
+
+                function playTone(freqStart, freqEnd, duration, type, volume, delay) {
+                    if (muted) return;
+                    const audio = ensureContext();
+                    if (!audio) return;
+
+                    const startTime = audio.currentTime + (delay || 0);
+                    const osc = audio.createOscillator();
+                    const gain = audio.createGain();
+
+                    osc.type = type || 'sine';
+                    osc.frequency.setValueAtTime(freqStart, startTime);
+                    if (freqEnd && freqEnd !== freqStart) {
+                        osc.frequency.exponentialRampToValueAtTime(Math.max(20, freqEnd), startTime + duration);
+                    }
+
+                    gain.gain.setValueAtTime(volume || 0.15, startTime);
+                    gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
+
+                    osc.connect(gain);
+                    gain.connect(audio.destination);
+
+                    osc.start(startTime);
+                    osc.stop(startTime + duration + 0.02);
+                }
+
+                return {
+                    unlock: ensureContext,
+                    isMuted: function () { return muted; },
+                    toggleMute: function () {
+                        muted = !muted;
+                        return muted;
+                    },
+                    laneSwitch: function () {
+                        playTone(320, 540, 0.09, 'triangle', 0.14, 0);
+                    },
+                    jump: function () {
+                        playTone(240, 680, 0.22, 'sine', 0.18, 0);
+                    },
+                    stomp: function () {
+                        playTone(420, 160, 0.12, 'square', 0.18, 0);
+                        playTone(260, 560, 0.16, 'sine', 0.16, 0.06);
+                    },
+                    coin: function (combo) {
+                        const pitchBoost = Math.min(400, (combo || 1) * 18);
+                        playTone(680 + pitchBoost, 980 + pitchBoost, 0.08, 'sine', 0.14, 0);
+                        playTone(980 + pitchBoost, 1320 + pitchBoost, 0.11, 'triangle', 0.12, 0.06);
+                    },
+                    powerup: function () {
+                        playTone(440, 660, 0.12, 'sawtooth', 0.12, 0);
+                        playTone(660, 880, 0.14, 'sawtooth', 0.12, 0.09);
+                        playTone(880, 1320, 0.22, 'sine', 0.15, 0.18);
+                    },
+                    levelClear: function () {
+                        playTone(523.25, 523.25, 0.11, 'triangle', 0.16, 0);
+                        playTone(659.25, 659.25, 0.11, 'triangle', 0.16, 0.11);
+                        playTone(783.99, 783.99, 0.11, 'triangle', 0.16, 0.22);
+                        playTone(1046.5, 1046.5, 0.28, 'sine', 0.18, 0.33);
+                    },
+                    shieldBreak: function () {
+                        playTone(520, 140, 0.28, 'sawtooth', 0.22, 0);
+                        playTone(300, 90, 0.30, 'square', 0.15, 0.04);
+                    },
+                    crash: function () {
+                        playTone(180, 42, 0.45, 'sawtooth', 0.26, 0);
+                        playTone(120, 35, 0.50, 'square', 0.22, 0.05);
+                    }
+                };
+            })();
+
+            /**
+             * 4. KONSTANTA & STATE GAME
+             */
+            const STORAGE_KEY = 'cyber_runner_3d_highscore_v5';
+            const LANE_WIDTH = 2.7;
+            const GRAVITY = -38.0;
+            const BASE_JUMP_VELOCITY = 15.6;
+
+            const gameState = {
+                mode: 'start',
+                selectedCharacterId: 'dash',
+                selectedLevelId: 1,
+                currentLevelId: 1,
+                score: 0,
+                highScore: 0,
+                coins: 0,
+                combo: 1,
+                maxCombo: 1,
+                comboTimer: 0,
+                speed: 22.0,
+                levelDistance: 0,
+                currentLane: 0,
+                playerX: 0,
+                playerY: 0,
+                velocityY: 0,
+                isGrounded: true,
+                runPhase: 0,
+                hasShield: false,
+                magnetTimeLeft: 0,
+                spawnCooldown: 0,
+                cameraShake: 0
+            };
+
+            try {
+                const saved = parseInt(localStorage.getItem(STORAGE_KEY) || '0', 10);
+                if (!isNaN(saved) && saved > 0) gameState.highScore = saved;
+            } catch (e) {}
+
+            function getActiveCharacter() {
+                return CHARACTERS[gameState.selectedCharacterId] || CHARACTERS.dash;
+            }
+
+            function getActiveLevel() {
+                return LEVELS[gameState.currentLevelId] || LEVELS[1];
+            }
+
+            // Referensi Three.js
+            let scene, camera, renderer, clock, hemiLight;
+            let playerGroup, runnerGroup, carGroup, bodyPivot, headPivot, leftArm, rightArm, leftLeg, rightLeg, shieldBubble;
+            let carWheels = [];
+            let charParts = {};
+            let trackGroup, roadGridLines = [], sideBuildings = [], marioProps = [], marioClouds = [], racingProps = [];
+            let activeEntities = [];
+            let particles = [];
+            const mats = {};
+
+            function initMaterials() {
+                const lvl = LEVELS[gameState.selectedLevelId] || LEVELS[1];
+                const char = getActiveCharacter();
+
+                mats.road = new THREE.MeshLambertMaterial({ color: lvl.env.road });
+                mats.laneDivider = new THREE.MeshBasicMaterial({ color: lvl.env.divider, transparent: true, opacity: 0.78 });
+                mats.railNeon = new THREE.MeshLambertMaterial({ color: lvl.env.rail });
+                mats.roadStrip = new THREE.MeshBasicMaterial({ color: lvl.env.stripColor });
+                mats.building = new THREE.MeshLambertMaterial({ color: 0x0f172a });
+                mats.buildingTrim = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+
+                // Material Mario Bros World (Level 2)
+                mats.marioHill = new THREE.MeshLambertMaterial({ color: 0x16a34a });
+                mats.marioCloud = new THREE.MeshLambertMaterial({ color: 0xffffff });
+                mats.marioQuestionBlock = new THREE.MeshLambertMaterial({ color: 0xfacc15, emissive: 0xca8a04, emissiveIntensity: 0.25 });
+                mats.marioBrick = new THREE.MeshLambertMaterial({ color: 0xb45309 });
+                mats.marioPipe = new THREE.MeshLambertMaterial({ color: 0x16a34a });
+                mats.marioPipeRim = new THREE.MeshLambertMaterial({ color: 0x22c55e });
+                mats.flowerStem = new THREE.MeshLambertMaterial({ color: 0x15803d });
+                mats.flowerPetal = new THREE.MeshBasicMaterial({ color: 0xffffff });
+                mats.flowerCenter = new THREE.MeshBasicMaterial({ color: 0xf97316 });
+                mats.goombaCap = new THREE.MeshLambertMaterial({ color: 0x78350f });
+                mats.goombaStem = new THREE.MeshLambertMaterial({ color: 0xfef3c7 });
+                mats.goombaFoot = new THREE.MeshLambertMaterial({ color: 0x1c1917 });
+                mats.koopaShell = new THREE.MeshLambertMaterial({ color: 0x15803d });
+                mats.koopaBody = new THREE.MeshLambertMaterial({ color: 0xfde047 });
+
+                // Material Mobil Balap (Level 3)
+                mats.carBody = new THREE.MeshLambertMaterial({ color: char.jacketColor });
+                mats.carAccent = new THREE.MeshBasicMaterial({ color: char.visorColor });
+                mats.carGlass = new THREE.MeshBasicMaterial({ color: 0x0f172a });
+                mats.carWheel = new THREE.MeshLambertMaterial({ color: 0x111827 });
+                mats.carRim = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+                mats.rivalCarA = new THREE.MeshLambertMaterial({ color: 0xef4444 });
+                mats.rivalCarB = new THREE.MeshLambertMaterial({ color: 0xf59e0b });
+                mats.rivalCarC = new THREE.MeshLambertMaterial({ color: 0x8b5cf6 });
+                mats.racingStand = new THREE.MeshLambertMaterial({ color: 0x1e293b });
+                mats.racingLight = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+
+                // Material Karakter Voxel
+                mats.skin = new THREE.MeshLambertMaterial({ color: 0xf6c39b });
+                mats.hair = new THREE.MeshLambertMaterial({ color: 0x1e293b });
+                mats.visor = new THREE.MeshBasicMaterial({ color: char.visorColor });
+                mats.jacket = new THREE.MeshLambertMaterial({ color: char.jacketColor });
+                mats.jacketNeon = new THREE.MeshBasicMaterial({ color: char.jacketNeonColor });
+                mats.pants = new THREE.MeshLambertMaterial({ color: 0x0f172a });
+                mats.shoes = new THREE.MeshLambertMaterial({ color: char.shoeColor });
+
+                // Rintangan Cyber, Koin & Power-up
+                mats.blockObstacle = new THREE.MeshLambertMaterial({ color: 0xe11d48 });
+                mats.blockCore = new THREE.MeshBasicMaterial({ color: 0xff2a55 });
+                mats.laserPost = new THREE.MeshLambertMaterial({ color: 0x334155 });
+                mats.laserBeam = new THREE.MeshBasicMaterial({ color: 0xf43f5e, transparent: true, opacity: 0.9 });
+                mats.coin = new THREE.MeshLambertMaterial({ color: 0xfbbf24, emissive: 0xd97706, emissiveIntensity: 0.45 });
+                mats.shieldItem = new THREE.MeshBasicMaterial({ color: 0x22d3ee });
+                mats.magnetItem = new THREE.MeshBasicMaterial({ color: 0xe879f9 });
+            }
+
+            /**
+             * Membangun Karakter Voxel (Level 1 & 2) + Mobil Balap 3D (Level 3)
+             */
+            function buildPlayerEntities() {
+                playerGroup = new THREE.Group();
+                scene.add(playerGroup);
+
+                // --- 1. Grup Pelari Voxel ---
+                runnerGroup = new THREE.Group();
+                playerGroup.add(runnerGroup);
+
+                bodyPivot = new THREE.Group();
+                bodyPivot.position.y = 1.05;
+                runnerGroup.add(bodyPivot);
+
+                const torso = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.95, 0.5), mats.jacket);
+                torso.position.y = 0.48;
+                bodyPivot.add(torso);
+
+                const backCore = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.65, 0.1), mats.jacketNeon);
+                backCore.position.set(0, 0.5, -0.27);
+                bodyPivot.add(backCore);
+
+                headPivot = new THREE.Group();
+                headPivot.position.y = 1.02;
+                bodyPivot.add(headPivot);
+
+                const head = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.82, 0.82), mats.skin);
+                head.position.y = 0.41;
+                headPivot.add(head);
+
+                const hair = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.34, 0.88), mats.hair);
+                hair.position.set(0, 0.72, -0.02);
+                headPivot.add(hair);
+
+                const visor = new THREE.Mesh(new THREE.BoxGeometry(0.94, 0.24, 0.88), mats.visor);
+                visor.position.set(0, 0.44, 0.02);
+                headPivot.add(visor);
+
+                // Antena Volt Hopper
+                const hopperAntenna = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.45, 0.1), mats.jacketNeon);
+                hopperAntenna.position.set(0, 1.05, 0);
+                headPivot.add(hopperAntenna);
+
+                // Armor Bahu & Sirip Crimson Striker
+                const strikerShoulderL = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.32, 0.58), mats.jacketNeon);
+                strikerShoulderL.position.set(-0.56, 0.9, 0);
+                const strikerShoulderR = strikerShoulderL.clone();
+                strikerShoulderR.position.x = 0.56;
+
+                const strikerFin = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.85, 0.42), mats.visor);
+                strikerFin.position.set(0, 0.56, -0.44);
+                strikerFin.rotation.x = -0.25;
+                bodyPivot.add(strikerShoulderL, strikerShoulderR, strikerFin);
+
+                leftArm = new THREE.Group();
+                leftArm.position.set(-0.58, 0.85, 0);
+                bodyPivot.add(leftArm);
+                const laMesh = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.75, 0.3), mats.jacket);
+                laMesh.position.y = -0.35;
+                leftArm.add(laMesh);
+
+                rightArm = new THREE.Group();
+                rightArm.position.set(0.58, 0.85, 0);
+                bodyPivot.add(rightArm);
+                const raMesh = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.75, 0.3), mats.jacket);
+                raMesh.position.y = -0.35;
+                rightArm.add(raMesh);
+
+                leftLeg = new THREE.Group();
+                leftLeg.position.set(-0.23, 0.02, 0);
+                bodyPivot.add(leftLeg);
+                const llMesh = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.82, 0.34), mats.pants);
+                llMesh.position.y = -0.41;
+                const lShoe = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.22, 0.48), mats.shoes);
+                lShoe.position.set(0, -0.88, 0.06);
+                const lBootJet = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.14, 0.24), mats.jacketNeon);
+                lBootJet.position.set(0, -0.86, -0.24);
+                leftLeg.add(llMesh, lShoe, lBootJet);
+
+                rightLeg = new THREE.Group();
+                rightLeg.position.set(0.23, 0.02, 0);
+                bodyPivot.add(rightLeg);
+                const rlMesh = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.82, 0.34), mats.pants);
+                rlMesh.position.y = -0.41;
+                const rShoe = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.22, 0.48), mats.shoes);
+                rShoe.position.set(0, -0.88, 0.06);
+                const rBootJet = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.14, 0.24), mats.jacketNeon);
+                rBootJet.position.set(0, -0.86, -0.24);
+                rightLeg.add(rlMesh, rShoe, rBootJet);
+
+                charParts = {
+                    hopperAntenna,
+                    strikerShoulderL,
+                    strikerShoulderR,
+                    strikerFin,
+                    lBootJet,
+                    rBootJet
+                };
+
+                // --- 2. Grup Mobil Balap 3D (Khusus Level 3) ---
+                carGroup = new THREE.Group();
+                carGroup.visible = false;
+                playerGroup.add(carGroup);
+
+                const chassis = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.52, 2.85), mats.carBody);
+                chassis.position.y = 0.48;
+                carGroup.add(chassis);
+
+                const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.42, 1.35), mats.carGlass);
+                cabin.position.set(0, 0.88, -0.1);
+                carGroup.add(cabin);
+
+                const neonStripe = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.55, 2.88), mats.carAccent);
+                neonStripe.position.set(0, 0.50, 0);
+                carGroup.add(neonStripe);
+
+                // Spoiler Belakang Mobil Balap
+                const spoilerPostL = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.35, 0.16), mats.carBody);
+                spoilerPostL.position.set(-0.52, 0.86, 1.22);
+                const spoilerPostR = spoilerPostL.clone();
+                spoilerPostR.position.x = 0.52;
+                const spoilerWing = new THREE.Mesh(new THREE.BoxGeometry(1.58, 0.1, 0.32), mats.carAccent);
+                spoilerWing.position.set(0, 1.04, 1.24);
+                carGroup.add(spoilerPostL, spoilerPostR, spoilerWing);
+
+                // 4 Roda Balap
+                const wheelOffsets = [
+                    [-0.84, 0.34, -0.88],
+                    [0.84, 0.34, -0.88],
+                    [-0.84, 0.34, 0.88],
+                    [0.84, 0.34, 0.88]
+                ];
+                carWheels = [];
+                wheelOffsets.forEach((pos) => {
+                    const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.26, 14), mats.carWheel);
+                    wheel.rotation.z = Math.PI / 2;
+                    wheel.position.set(pos[0], pos[1], pos[2]);
+                    carGroup.add(wheel);
+                    carWheels.push(wheel);
+                });
+
+                // Perisai Energi
+                const shieldGeo = new THREE.SphereGeometry(1.55, 18, 14);
+                const shieldMat = new THREE.MeshBasicMaterial({
+                    color: 0x00f0ff,
+                    wireframe: true,
+                    transparent: true,
+                    opacity: 0.45
+                });
+                shieldBubble = new THREE.Mesh(shieldGeo, shieldMat);
+                shieldBubble.position.y = 1.15;
+                shieldBubble.visible = false;
+                playerGroup.add(shieldBubble);
+            }
+
+            function applyCharacterAppearance() {
+                const char = getActiveCharacter();
+                const lvl = getActiveLevel();
+                if (!mats.jacket) return;
+
+                mats.jacket.color.setHex(char.jacketColor);
+                mats.jacketNeon.color.setHex(char.jacketNeonColor);
+                mats.visor.color.setHex(char.visorColor);
+                mats.shoes.color.setHex(char.shoeColor);
+
+                if (mats.carBody) mats.carBody.color.setHex(char.jacketColor);
+                if (mats.carAccent) mats.carAccent.color.setHex(char.visorColor);
+
+                const isRacing = lvl.env.mode === 'racing';
+                if (runnerGroup) runnerGroup.visible = !isRacing;
+                if (carGroup) carGroup.visible = isRacing;
+
+                const isHopper = char.id === 'hopper';
+                const isStriker = char.id === 'striker';
+
+                if (charParts.hopperAntenna) charParts.hopperAntenna.visible = isHopper;
+                if (charParts.lBootJet) charParts.lBootJet.visible = isHopper;
+                if (charParts.rBootJet) charParts.rBootJet.visible = isHopper;
+
+                if (charParts.strikerShoulderL) charParts.strikerShoulderL.visible = isStriker;
+                if (charParts.strikerShoulderR) charParts.strikerShoulderR.visible = isStriker;
+                if (charParts.strikerFin) charParts.strikerFin.visible = isStriker;
+            }
+
+            /**
+             * Membangun Lintasan & Dekorasi 3D Tiap Level
+             */
+            function buildCyberTrack() {
+                trackGroup = new THREE.Group();
+                scene.add(trackGroup);
+
+                const roadGeo = new THREE.BoxGeometry(9.4, 0.4, 220);
+                const roadMesh = new THREE.Mesh(roadGeo, mats.road);
+                roadMesh.position.set(0, -0.2, -85);
+                trackGroup.add(roadMesh);
+
+                const railL = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.5, 220), mats.railNeon);
+                railL.position.set(-4.8, 0.22, -85);
+                const railR = railL.clone();
+                railR.position.x = 4.8;
+                trackGroup.add(railL, railR);
+
+                const divL = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.03, 220), mats.laneDivider);
+                divL.position.set(-LANE_WIDTH / 2, 0.015, -85);
+                const divR = divL.clone();
+                divR.position.x = LANE_WIDTH / 2;
+                trackGroup.add(divL, divR);
+
+                for (let z = 10; z > -190; z -= 6) {
+                    const strip = new THREE.Mesh(new THREE.BoxGeometry(9.0, 0.02, 0.16), mats.roadStrip);
+                    strip.position.set(0, 0.01, z);
+                    trackGroup.add(strip);
+                    roadGridLines.push(strip);
+                }
+
+                // 1. Gedung Kota Cyber (Level 1)
+                for (let i = 0; i < 28; i++) {
+                    const isLeft = i % 2 === 0;
+                    const sideSign = isLeft ? -1 : 1;
+                    const baseH = 10 + (i % 5) * 5.5;
+                    const baseW = 5.5 + (i % 3) * 1.5;
+                    const d = 6.5;
+
+                    const bGroup = new THREE.Group();
+                    const tower = new THREE.Mesh(new THREE.BoxGeometry(baseW, baseH, d), mats.building);
+                    tower.position.y = baseH / 2 - 2;
+
+                    const neonEdge = new THREE.Mesh(
+                        new THREE.BoxGeometry(0.2, baseH, 0.2),
+                        i % 3 === 0 ? mats.railNeon : mats.buildingTrim
+                    );
+                    neonEdge.position.set(-sideSign * (baseW / 2), baseH / 2 - 2, d / 2);
+
+                    bGroup.add(tower, neonEdge);
+                    const zPos = 10 - Math.floor(i / 2) * 14;
+                    bGroup.position.set(sideSign * (9.5 + (i % 2) * 2.2), 0, zPos);
+
+                    trackGroup.add(bGroup);
+                    sideBuildings.push(bGroup);
+                }
+
+                // 2. Dekorasi Mario Bros World (Level 2: Bukit Hijau, Blok Bata + '?' + Bunga Api)
+                for (let m = 0; m < 16; m++) {
+                    const isLeft = m % 2 === 0;
+                    const sideSign = isLeft ? -1 : 1;
+                    const mGroup = new THREE.Group();
+
+                    const hillH = 4.5 + (m % 3) * 2.2;
+                    const hill = new THREE.Mesh(new THREE.ConeGeometry(3.6, hillH, 12), mats.marioHill);
+                    hill.position.set(sideSign * 9.2, hillH / 2 - 0.2, 0);
+                    mGroup.add(hill);
+
+                    // Deretan Blok Bata & '?' dengan Bunga Api di atasnya (sesuai gambar referensi)
+                    for (let b = 0; b < 4; b++) {
+                        const isQuestion = b === 3;
+                        const blk = new THREE.Mesh(
+                            new THREE.BoxGeometry(0.95, 0.95, 0.95),
+                            isQuestion ? mats.marioQuestionBlock : mats.marioBrick
+                        );
+                        blk.position.set(sideSign * 5.4, 3.2, (b - 1.5) * 1.0);
+                        mGroup.add(blk);
+
+                        if (b === 0) {
+                            const stem = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.65, 0.16), mats.flowerStem);
+                            stem.position.set(sideSign * 5.4, 3.95, (b - 1.5) * 1.0);
+                            const petal = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.45, 0.24), mats.flowerPetal);
+                            petal.position.set(sideSign * 5.4, 4.42, (b - 1.5) * 1.0);
+                            const center = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.22, 0.28), mats.flowerCenter);
+                            center.position.set(sideSign * 5.4, 4.42, (b - 1.5) * 1.0);
+                            mGroup.add(stem, petal, center);
+                        }
+                    }
+
+                    mGroup.position.set(0, 0, 6 - Math.floor(m / 2) * 24);
+                    trackGroup.add(mGroup);
+                    marioProps.push(mGroup);
+                }
+
+                for (let c = 0; c < 10; c++) {
+                    const cloudGroup = new THREE.Group();
+                    const p1 = new THREE.Mesh(new THREE.BoxGeometry(2.8, 1.1, 1.4), mats.marioCloud);
+                    const p2 = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.9, 1.4), mats.marioCloud);
+                    p2.position.set(0.3, 0.7, 0);
+                    cloudGroup.add(p1, p2);
+
+                    const sideSign = c % 2 === 0 ? -1 : 1;
+                    cloudGroup.position.set(sideSign * (7 + (c % 3) * 3.5), 11 + (c % 2) * 2.5, -10 - c * 19);
+                    trackGroup.add(cloudGroup);
+                    marioClouds.push(cloudGroup);
+                }
+
+                // 3. Dekorasi Sirkuit Balap (Level 3: Tribun Sirkuit & Tiang Lampu Sorot)
+                for (let r = 0; r < 14; r++) {
+                    const isLeft = r % 2 === 0;
+                    const sideSign = isLeft ? -1 : 1;
+                    const rGroup = new THREE.Group();
+
+                    const stand = new THREE.Mesh(new THREE.BoxGeometry(4.2, 3.8, 10), mats.racingStand);
+                    stand.position.set(sideSign * 8.2, 1.7, 0);
+
+                    const pole = new THREE.Mesh(new THREE.BoxGeometry(0.24, 8.2, 0.24), mats.racingStand);
+                    pole.position.set(sideSign * 5.3, 4.1, 0);
+
+                    const lamp = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.35, 0.6), mats.racingLight);
+                    lamp.position.set(sideSign * 4.8, 8.1, 0);
+
+                    rGroup.add(stand, pole, lamp);
+                    rGroup.position.set(0, 0, 8 - Math.floor(r / 2) * 28);
+                    trackGroup.add(rGroup);
+                    racingProps.push(rGroup);
+                }
+            }
+
+            function applyLevelEnvironment(levelId) {
+                const lvl = LEVELS[levelId] || LEVELS[1];
+                if (!scene || !mats.road) return;
+
+                const env = lvl.env;
+                scene.background = new THREE.Color(env.bg);
+                if (scene.fog) {
+                    scene.fog.color.setHex(env.bg);
+                    scene.fog.density = env.fogDensity;
+                }
+                if (hemiLight) {
+                    hemiLight.color.setHex(env.hemiSky);
+                    hemiLight.groundColor.setHex(env.hemiGround);
+                    hemiLight.intensity = env.hemiIntensity;
+                }
+                if (renderer) {
+                    renderer.setClearColor(env.bg, 1);
+                }
+
+                mats.road.color.setHex(env.road);
+                mats.railNeon.color.setHex(env.rail);
+                mats.laneDivider.color.setHex(env.divider);
+                mats.roadStrip.color.setHex(env.stripColor);
+
+                const isCyber = env.mode === 'cyber';
+                const isMario = env.mode === 'mario';
+                const isRacing = env.mode === 'racing';
+
+                for (let i = 0; i < sideBuildings.length; i++) {
+                    sideBuildings[i].visible = isCyber;
+                }
+                for (let m = 0; m < marioProps.length; m++) {
+                    marioProps[m].visible = isMario;
+                }
+                for (let c = 0; c < marioClouds.length; c++) {
+                    marioClouds[c].visible = isMario;
+                }
+                for (let r = 0; r < racingProps.length; r++) {
+                    racingProps[r].visible = isRacing;
+                }
+            }
+
+            function spawnBurstParticles(x, y, z, colorHex, count) {
+                const geo = new THREE.BoxGeometry(0.22, 0.22, 0.22);
+                const mat = new THREE.MeshBasicMaterial({ color: colorHex });
+                for (let i = 0; i < count; i++) {
+                    const mesh = new THREE.Mesh(geo, mat);
+                    mesh.position.set(x, y, z);
+                    scene.add(mesh);
+                    particles.push({
+                        mesh: mesh,
+                        vx: (Math.random() - 0.5) * 14,
+                        vy: 3 + Math.random() * 10,
+                        vz: (Math.random() - 0.5) * 14,
+                        life: 0.45 + Math.random() * 0.25
+                    });
+                }
+            }
+
+            /**
+             * Memunculkan Gelombang Rintangan, Platform Mario & Mobil Rival
+             */
+            function spawnWave(zPos) {
+                const lvl = getActiveLevel();
+                const mode = lvl.env.mode;
+                const lanes = [-1, 0, 1];
+
+                for (let i = lanes.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    const tmp = lanes[i];
+                    lanes[i] = lanes[j];
+                    lanes[j] = tmp;
+                }
+
+                if (mode === 'mario') {
+                    // MODE SUPER MARIO (Level 2):
+                    // 1) Platform Bata & Blok '?' melayang yang bisa dipijak/dilompati (dengan koin di atasnya)
+                    const platLane = lanes[0];
+                    const platGroup = new THREE.Group();
+                    const brick1 = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.55, 1.8), mats.marioBrick);
+                    brick1.position.set(0, 1.55, 0.9);
+                    const qBlock = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.55, 1.8), mats.marioQuestionBlock);
+                    qBlock.position.set(0, 1.55, -0.9);
+                    platGroup.add(brick1, qBlock);
+                    platGroup.position.set(platLane * LANE_WIDTH, 0, zPos);
+                    scene.add(platGroup);
+
+                    activeEntities.push({
+                        type: 'platform',
+                        lane: platLane,
+                        mesh: platGroup,
+                        topY: 1.82,
+                        halfDepth: 1.9
+                    });
+
+                    // Koin emas di atas platform Mario (mengajak pemain melompat-lompat)
+                    for (let c = 0; c < 3; c++) {
+                        const coinMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.14, 16), mats.coin);
+                        coinMesh.rotation.z = Math.PI / 2;
+                        coinMesh.position.set(platLane * LANE_WIDTH, 2.55, zPos + 1.0 - c * 1.1);
+                        scene.add(coinMesh);
+
+                        activeEntities.push({
+                            type: 'coin',
+                            lane: platLane,
+                            mesh: coinMesh,
+                            halfDepth: 0.55
+                        });
+                    }
+
+                    // 2) Pipa Hijau Bermotif Bunga atau Musuh Koopa/Goomba di jalur lain
+                    const enemyLane = lanes[1];
+                    const roll = Math.random();
+                    if (roll < 0.45) {
+                        // Pipa Hijau Mario
+                        const pGroup = new THREE.Group();
+                        const body = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.75, 1.25, 16), mats.marioPipe);
+                        body.position.y = 0.625;
+                        const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.92, 0.92, 0.36, 16), mats.marioPipeRim);
+                        rim.position.y = 1.28;
+                        pGroup.add(body, rim);
+                        pGroup.position.set(enemyLane * LANE_WIDTH, 0, zPos);
+                        scene.add(pGroup);
+
+                        activeEntities.push({
+                            type: 'obstacle',
+                            subType: 'pipe',
+                            lane: enemyLane,
+                            mesh: pGroup,
+                            hitHeight: 1.42,
+                            halfDepth: 0.85,
+                            stompable: false
+                        });
+                    } else if (roll < 0.75) {
+                        // Koopa Troopa (Kura-kura hijau) - bisa diinjak dari atas!
+                        const kGroup = new THREE.Group();
+                        const shell = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.72, 0.95), mats.koopaShell);
+                        shell.position.y = 0.56;
+                        const head = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.48, 0.45), mats.koopaBody);
+                        head.position.set(0, 0.98, 0.32);
+                        kGroup.add(shell, head);
+                        kGroup.position.set(enemyLane * LANE_WIDTH, 0, zPos);
+                        scene.add(kGroup);
+
+                        activeEntities.push({
+                            type: 'obstacle',
+                            subType: 'koopa',
+                            lane: enemyLane,
+                            mesh: kGroup,
+                            hitHeight: 1.15,
+                            halfDepth: 0.55,
+                            stompable: true
+                        });
+                    } else {
+                        // Goomba Voxel - bisa diinjak dari atas!
+                        const gGroup = new THREE.Group();
+                        const cap = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.65, 1.05), mats.goombaCap);
+                        cap.position.y = 0.72;
+                        const stem = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.35, 0.72), mats.goombaStem);
+                        stem.position.y = 0.32;
+                        gGroup.add(cap, stem);
+                        gGroup.position.set(enemyLane * LANE_WIDTH, 0, zPos);
+                        scene.add(gGroup);
+
+                        activeEntities.push({
+                            type: 'obstacle',
+                            subType: 'goomba',
+                            lane: enemyLane,
+                            mesh: gGroup,
+                            hitHeight: 1.0,
+                            halfDepth: 0.55,
+                            stompable: true
+                        });
+                    }
+
+                    // Jalur ke-3: Koin bawah atau Power-up
+                    const freeLane = lanes[2];
+                    if (Math.random() < 0.18) {
+                        spawnPowerupAt(freeLane, zPos);
+                    } else {
+                        for (let c = 0; c < 3; c++) {
+                            const coinMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.14, 16), mats.coin);
+                            coinMesh.rotation.z = Math.PI / 2;
+                            coinMesh.position.set(freeLane * LANE_WIDTH, 0.95, zPos - c * 2.2);
+                            scene.add(coinMesh);
+                            activeEntities.push({ type: 'coin', lane: freeLane, mesh: coinMesh, halfDepth: 0.55 });
+                        }
+                    }
+                    return;
+                }
+
+                if (mode === 'racing') {
+                    // MODE MOBIL BALAP (Level 3): Mobil Rival & Penghalang Sirkuit
+                    const rivalCount = Math.random() < lvl.doubleObstacleChance ? 2 : 1;
+                    const rivalMats = [mats.rivalCarA, mats.rivalCarB, mats.rivalCarC];
+
+                    for (let k = 0; k < rivalCount; k++) {
+                        const lane = lanes[k];
+                        const rGroup = new THREE.Group();
+                        const bodyMat = rivalMats[(k + Math.floor(Math.random() * 3)) % rivalMats.length];
+
+                        const rBody = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.55, 2.8), bodyMat);
+                        rBody.position.y = 0.48;
+                        const rCabin = new THREE.Mesh(new THREE.BoxGeometry(1.16, 0.40, 1.3), mats.carGlass);
+                        rCabin.position.set(0, 0.86, 0.05);
+                        const rWing = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.12, 0.3), mats.carAccent);
+                        rWing.position.set(0, 0.98, -1.2);
+
+                        rGroup.add(rBody, rCabin, rWing);
+                        rGroup.position.set(lane * LANE_WIDTH, 0, zPos);
+                        scene.add(rGroup);
+
+                        activeEntities.push({
+                            type: 'obstacle',
+                            subType: 'rivalCar',
+                            lane: lane,
+                            mesh: rGroup,
+                            hitHeight: 1.15,
+                            halfDepth: 1.4,
+                            extraSpeed: 8.5 // Mobil rival melaju lebih lambat dari pemain sehingga tersalip
+                        });
+                    }
+
+                    const freeLane = lanes[rivalCount];
+                    if (Math.random() < 0.16) {
+                        spawnPowerupAt(freeLane, zPos);
+                    } else {
+                        for (let c = 0; c < 4; c++) {
+                            const coinMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.14, 16), mats.coin);
+                            coinMesh.rotation.z = Math.PI / 2;
+                            coinMesh.position.set(freeLane * LANE_WIDTH, 0.85, zPos - c * 2.4);
+                            scene.add(coinMesh);
+                            activeEntities.push({ type: 'coin', lane: freeLane, mesh: coinMesh, halfDepth: 0.55 });
+                        }
+                    }
+                    return;
+                }
+
+                // MODE CYBER RUNNER (Level 1)
+                const obstacleCount = Math.random() < lvl.doubleObstacleChance ? 2 : 1;
+                for (let k = 0; k < obstacleCount; k++) {
+                    const lane = lanes[k];
+                    const isLaser = Math.random() < 0.42;
+
+                    if (isLaser) {
+                        const group = new THREE.Group();
+                        const postL = new THREE.Mesh(new THREE.BoxGeometry(0.32, 1.35, 0.32), mats.laserPost);
+                        postL.position.set(-1.05, 0.675, 0);
+                        const postR = postL.clone();
+                        postR.position.x = 1.05;
+                        const beam = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.28, 0.22), mats.laserBeam);
+                        beam.position.set(0, 0.72, 0);
+
+                        group.add(postL, postR, beam);
+                        group.position.set(lane * LANE_WIDTH, 0, zPos);
+                        scene.add(group);
+
+                        activeEntities.push({
+                            type: 'obstacle',
+                            subType: 'laser',
+                            lane: lane,
+                            mesh: group,
+                            hitHeight: 1.05,
+                            halfDepth: 0.45
+                        });
+                    } else {
+                        const group = new THREE.Group();
+                        const block = new THREE.Mesh(new THREE.BoxGeometry(2.05, 1.45, 1.35), mats.blockObstacle);
+                        block.position.y = 0.725;
+                        const core = new THREE.Mesh(new THREE.BoxGeometry(2.12, 0.25, 1.42), mats.blockCore);
+                        core.position.y = 0.85;
+
+                        group.add(block, core);
+                        group.position.set(lane * LANE_WIDTH, 0, zPos);
+                        scene.add(group);
+
+                        activeEntities.push({
+                            type: 'obstacle',
+                            subType: 'block',
+                            lane: lane,
+                            mesh: group,
+                            hitHeight: 1.35,
+                            halfDepth: 0.72
+                        });
+                    }
+                }
+
+                const freeLane = lanes[obstacleCount];
+                if (Math.random() < 0.16) {
+                    spawnPowerupAt(freeLane, zPos);
+                } else {
+                    for (let c = 0; c < 4; c++) {
+                        const coinMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.14, 16), mats.coin);
+                        coinMesh.rotation.z = Math.PI / 2;
+                        coinMesh.position.set(freeLane * LANE_WIDTH, 0.95, zPos - c * 2.3);
+                        scene.add(coinMesh);
+                        activeEntities.push({ type: 'coin', lane: freeLane, mesh: coinMesh, halfDepth: 0.55 });
+                    }
+                }
+            }
+
+            function spawnPowerupAt(lane, zPos) {
+                const isShield = Math.random() < 0.5;
+                const pGroup = new THREE.Group();
+                const coreMesh = new THREE.Mesh(
+                    isShield ? new THREE.OctahedronGeometry(0.62, 0) : new THREE.TorusGeometry(0.48, 0.16, 10, 20),
+                    isShield ? mats.shieldItem : mats.magnetItem
+                );
+                const ringMesh = new THREE.Mesh(
+                    new THREE.RingGeometry(0.7, 0.85, 24),
+                    isShield ? mats.shieldItem : mats.magnetItem
+                );
+                pGroup.add(coreMesh, ringMesh);
+                pGroup.position.set(lane * LANE_WIDTH, 1.15, zPos);
+                scene.add(pGroup);
+
+                activeEntities.push({
+                    type: isShield ? 'shield' : 'magnet',
+                    lane: lane,
+                    mesh: pGroup,
+                    halfDepth: 0.7
+                });
+            }
+
+            /**
+             * Kontrol Gerakan Pemain
+             */
+            function moveLeft() {
+                if (gameState.mode !== 'playing') return;
+                if (gameState.currentLane > -1) {
+                    gameState.currentLane--;
+                    SoundFX.laneSwitch();
+                }
+            }
+
+            function moveRight() {
+                if (gameState.mode !== 'playing') return;
+                if (gameState.currentLane < 1) {
+                    gameState.currentLane++;
+                    SoundFX.laneSwitch();
+                }
+            }
+
+            function triggerJump() {
+                if (gameState.mode !== 'playing') return;
+                if (gameState.isGrounded) {
+                    const char = getActiveCharacter();
+                    gameState.velocityY = BASE_JUMP_VELOCITY * char.jumpMultiplier;
+                    gameState.isGrounded = false;
+                    SoundFX.jump();
+                    spawnBurstParticles(gameState.playerX, gameState.playerY + 0.15, 0, char.jacketNeonColor, 6);
+                }
+            }
+
+            function clearEntities() {
+                for (let i = 0; i < activeEntities.length; i++) {
+                    scene.remove(activeEntities[i].mesh);
+                }
+                activeEntities = [];
+
+                for (let j = 0; j < particles.length; j++) {
+                    scene.remove(particles[j].mesh);
+                }
+                particles = [];
+            }
+
+            function hideAllOverlays() {
+                document.getElementById('start-screen').classList.add('hidden');
+                document.getElementById('levelclear-screen').classList.add('hidden');
+                document.getElementById('levelclear-screen').classList.remove('flex');
+                document.getElementById('gameover-screen').classList.add('hidden');
+                document.getElementById('gameover-screen').classList.remove('flex');
+            }
+
+            function showStartMenu() {
+                gameState.mode = 'start';
+                gameState.currentLevelId = gameState.selectedLevelId;
+                clearEntities();
+                playerGroup.visible = true;
+                playerGroup.position.set(0, 0, 0);
+                shieldBubble.visible = false;
+                applyCharacterAppearance();
+                applyLevelEnvironment(gameState.selectedLevelId);
+                renderSelectorCards();
+
+                document.getElementById('hud-bar').classList.add('hidden');
+                document.getElementById('touch-controls').classList.add('hidden');
+                hideAllOverlays();
+                document.getElementById('start-screen').classList.remove('hidden');
+            }
+
+            function startLevel(levelId, resetProgress) {
+                SoundFX.unlock();
+                clearEntities();
+
+                const lvl = LEVELS[levelId] || LEVELS[1];
+                const char = getActiveCharacter();
+
+                gameState.currentLevelId = lvl.id;
+                gameState.mode = 'playing';
+                gameState.levelDistance = 0;
+                gameState.currentLane = 0;
+                gameState.playerX = 0;
+                gameState.playerY = 0;
+                gameState.velocityY = 0;
+                gameState.isGrounded = true;
+                gameState.hasShield = false;
+                gameState.magnetTimeLeft = 0;
+                gameState.spawnCooldown = 0.4;
+                gameState.cameraShake = 0;
+                gameState.speed = lvl.baseSpeed * char.speedMultiplier;
+
+                if (resetProgress) {
+                    gameState.score = 0;
+                    gameState.coins = 0;
+                    gameState.combo = 1;
+                    gameState.maxCombo = 1;
+                    gameState.comboTimer = 0;
+                }
+
+                applyCharacterAppearance();
+                applyLevelEnvironment(lvl.id);
+
+                playerGroup.position.set(0, 0, 0);
+                playerGroup.visible = true;
+                shieldBubble.visible = false;
+
+                for (let z = -38; z >= -130; z -= 24) {
+                    spawnWave(z);
+                }
+
+                hideAllOverlays();
+                document.getElementById('hud-bar').classList.remove('hidden');
+                document.getElementById('touch-controls').classList.remove('hidden');
+                updateHUD();
+            }
+
+            function saveHighScoreIfNeeded() {
+                const finalScoreInt = Math.floor(gameState.score);
+                let isNewRecord = false;
+                if (finalScoreInt > gameState.highScore) {
+                    gameState.highScore = finalScoreInt;
+                    isNewRecord = true;
+                    try {
+                        localStorage.setItem(STORAGE_KEY, String(gameState.highScore));
+                    } catch (e) {}
+                }
+                document.getElementById('start-highscore').textContent = gameState.highScore.toLocaleString('id-ID');
+                return isNewRecord;
+            }
+
+            function completeCurrentLevel() {
+                const lvl = getActiveLevel();
+                gameState.mode = 'levelclear';
+                gameState.score += 250 * lvl.id;
+                const isNewRecord = saveHighScoreIfNeeded();
+                SoundFX.levelClear();
+                spawnBurstParticles(gameState.playerX, gameState.playerY + 1.2, 0, 0x34d399, 24);
+
+                document.getElementById('touch-controls').classList.add('hidden');
+                document.getElementById('clear-score').textContent = Math.floor(gameState.score).toLocaleString('id-ID');
+                document.getElementById('clear-coins').textContent = gameState.coins.toLocaleString('id-ID');
+
+                const nextBtn = document.getElementById('next-level-btn');
+                const titleEl = document.getElementById('clear-title');
+                const subEl = document.getElementById('clear-subtitle');
+
+                if (lvl.nextLevelId && LEVELS[lvl.nextLevelId]) {
+                    const nextLvl = LEVELS[lvl.nextLevelId];
+                    titleEl.textContent = `${lvl.name.toUpperCase()} SELESAI!`;
+                    subEl.innerHTML = `Jalur berikutnya: <span class="text-fuchsia-300 font-semibold">${nextLvl.name} — ${nextLvl.title} (${nextLvl.difficulty})</span>`;
+                    nextBtn.textContent = `⏭ LANJUT KE ${nextLvl.name.toUpperCase()}`;
+                    nextBtn.classList.remove('hidden');
+                } else {
+                    titleEl.textContent = 'SEMUA ZONA TAMAT!';
+                    subEl.innerHTML = isNewRecord
+                        ? '<span class="text-amber-300 font-semibold">🏆 Rekor Baru Tercapai di Sirkuit Balap!</span>'
+                        : 'Kamu menaklukkan Cyber Grid, Super Mario World, dan Neon Grand Prix!';
+                    nextBtn.classList.add('hidden');
+                }
+
+                const clearScreen = document.getElementById('levelclear-screen');
+                clearScreen.classList.remove('hidden');
+                clearScreen.classList.add('flex');
+            }
+
+            function endGame() {
+                gameState.mode = 'gameover';
+                gameState.cameraShake = 0.55;
+                SoundFX.crash();
+
+                spawnBurstParticles(gameState.playerX, gameState.playerY + 1.1, 0, 0xf43f5e, 28);
+                spawnBurstParticles(gameState.playerX, gameState.playerY + 1.1, 0, 0x38bdf8, 18);
+                playerGroup.visible = false;
+
+                const finalScoreInt = Math.floor(gameState.score);
+                const isNewRecord = saveHighScoreIfNeeded();
+                const lvl = getActiveLevel();
+
+                document.getElementById('gameover-level-info').textContent = `${lvl.chapter} • ${lvl.name}: ${lvl.title}`;
+                document.getElementById('final-score').textContent = finalScoreInt.toLocaleString('id-ID');
+                document.getElementById('final-highscore').textContent = gameState.highScore.toLocaleString('id-ID');
+                document.getElementById('final-coins').textContent = gameState.coins.toLocaleString('id-ID');
+                document.getElementById('final-combo').textContent = `x${gameState.maxCombo}`;
+
+                const badge = document.getElementById('new-record-badge');
+                if (isNewRecord) badge.classList.remove('hidden');
+                else badge.classList.add('hidden');
+
+                document.getElementById('touch-controls').classList.add('hidden');
+                setTimeout(() => {
+                    const goScreen = document.getElementById('gameover-screen');
+                    goScreen.classList.remove('hidden');
+                    goScreen.classList.add('flex');
+                }, 420);
+            }
+
+            function updateHUD() {
+                const lvl = getActiveLevel();
+                const pct = Math.min(100, Math.floor((gameState.levelDistance / lvl.targetDistance) * 100));
+
+                document.getElementById('hud-score').textContent = Math.floor(gameState.score).toLocaleString('id-ID');
+                document.getElementById('hud-highscore').textContent = Math.max(gameState.highScore, Math.floor(gameState.score)).toLocaleString('id-ID');
+                document.getElementById('hud-coins').textContent = gameState.coins.toLocaleString('id-ID');
+                document.getElementById('hud-combo').textContent = `x${gameState.combo}`;
+                document.getElementById('hud-level-label').textContent = `${lvl.name.toUpperCase()} • ${lvl.difficulty}`;
+                document.getElementById('hud-progress-pct').textContent = `${pct}%`;
+                document.getElementById('hud-progress-bar').style.width = `${pct}%`;
+
+                const shieldBadge = document.getElementById('badge-shield');
+                if (gameState.hasShield) {
+                    shieldBadge.classList.remove('hidden');
+                    shieldBadge.classList.add('flex');
+                } else {
+                    shieldBadge.classList.add('hidden');
+                    shieldBadge.classList.remove('flex');
+                }
+
+                const magnetBadge = document.getElementById('badge-magnet');
+                if (gameState.magnetTimeLeft > 0) {
+                    magnetBadge.classList.remove('hidden');
+                    magnetBadge.classList.add('flex');
+                    document.getElementById('magnet-timer').textContent = gameState.magnetTimeLeft.toFixed(1);
+                } else {
+                    magnetBadge.classList.add('hidden');
+                    magnetBadge.classList.remove('flex');
+                }
+            }
+
+            /**
+             * Loop Update Utama
+             */
+            function updateGame(delta, elapsed) {
+                const worldSpeed = gameState.mode === 'playing' ? gameState.speed : 14.0;
+
+                for (let i = 0; i < roadGridLines.length; i++) {
+                    roadGridLines[i].position.z += worldSpeed * delta;
+                    if (roadGridLines[i].position.z > 14) {
+                        roadGridLines[i].position.z -= 200;
+                    }
+                }
+
+                for (let b = 0; b < sideBuildings.length; b++) {
+                    if (!sideBuildings[b].visible) continue;
+                    sideBuildings[b].position.z += worldSpeed * delta;
+                    if (sideBuildings[b].position.z > 20) {
+                        sideBuildings[b].position.z -= 196;
+                    }
+                }
+
+                for (let m = 0; m < marioProps.length; m++) {
+                    if (!marioProps[m].visible) continue;
+                    marioProps[m].position.z += worldSpeed * delta;
+                    if (marioProps[m].position.z > 20) {
+                        marioProps[m].position.z -= 192;
+                    }
+                }
+
+                for (let c = 0; c < marioClouds.length; c++) {
+                    if (!marioClouds[c].visible) continue;
+                    marioClouds[c].position.z += worldSpeed * 0.45 * delta;
+                    if (marioClouds[c].position.z > 20) {
+                        marioClouds[c].position.z -= 190;
+                    }
+                }
+
+                for (let r = 0; r < racingProps.length; r++) {
+                    if (!racingProps[r].visible) continue;
+                    racingProps[r].position.z += worldSpeed * delta;
+                    if (racingProps[r].position.z > 20) {
+                        racingProps[r].position.z -= 196;
+                    }
+                }
+
+                for (let p = particles.length - 1; p >= 0; p--) {
+                    const pt = particles[p];
+                    pt.life -= delta;
+                    if (pt.life <= 0) {
+                        scene.remove(pt.mesh);
+                        particles.splice(p, 1);
+                    } else {
+                        pt.vy += GRAVITY * 0.5 * delta;
+                        pt.mesh.position.x += pt.vx * delta;
+                        pt.mesh.position.y += pt.vy * delta;
+                        pt.mesh.position.z += pt.vz * delta;
+                        pt.mesh.rotation.x += delta * 8;
+                        pt.mesh.rotation.y += delta * 8;
+                        const s = Math.max(0.01, pt.life * 1.6);
+                        pt.mesh.scale.set(s, s, s);
+                    }
+                }
+
+                if (gameState.cameraShake > 0) {
+                    gameState.cameraShake = Math.max(0, gameState.cameraShake - delta * 1.8);
+                    camera.position.x = (Math.random() - 0.5) * gameState.cameraShake;
+                    camera.position.y = 4.6 + (Math.random() - 0.5) * gameState.cameraShake;
+                } else {
+                    camera.position.x += (gameState.playerX * 0.35 - camera.position.x) * 0.1;
+                    camera.position.y += (4.6 - camera.position.y) * 0.1;
+                }
+                camera.lookAt(gameState.playerX * 0.25, 1.5, -12);
+
+                if (gameState.mode !== 'playing') {
+                    gameState.runPhase += delta * 10;
+                    leftLeg.rotation.x = Math.sin(gameState.runPhase) * 0.65;
+                    rightLeg.rotation.x = -Math.sin(gameState.runPhase) * 0.65;
+                    leftArm.rotation.x = -Math.sin(gameState.runPhase) * 0.6;
+                    rightArm.rotation.x = Math.sin(gameState.runPhase) * 0.6;
+                    for (let w = 0; w < carWheels.length; w++) {
+                        carWheels[w].rotation.x -= delta * 12;
+                    }
+                    return;
+                }
+
+                const lvl = getActiveLevel();
+                const char = getActiveCharacter();
+                const isRacing = lvl.env.mode === 'racing';
+                const effectiveMaxSpeed = lvl.maxSpeed * char.speedMultiplier;
+
+                gameState.speed = Math.min(effectiveMaxSpeed, gameState.speed + delta * lvl.accelPerSec);
+                const stepDist = gameState.speed * delta;
+                gameState.levelDistance += stepDist;
+                gameState.score += stepDist * 1.25;
+
+                if (gameState.levelDistance >= lvl.targetDistance) {
+                    updateHUD();
+                    completeCurrentLevel();
+                    return;
+                }
+
+                if (gameState.combo > 1) {
+                    gameState.comboTimer -= delta;
+                    if (gameState.comboTimer <= 0) {
+                        gameState.combo = 1;
+                    }
+                }
+
+                if (gameState.magnetTimeLeft > 0) {
+                    gameState.magnetTimeLeft = Math.max(0, gameState.magnetTimeLeft - delta);
+                }
+
+                const targetX = gameState.currentLane * LANE_WIDTH;
+                const diffX = targetX - gameState.playerX;
+                gameState.playerX += diffX * Math.min(1, delta * 16);
+
+                // Deteksi lantai dasar (termasuk platform Mario melayang)
+                let groundHeight = 0;
+                if (lvl.env.mode === 'mario') {
+                    for (let i = 0; i < activeEntities.length; i++) {
+                        const ent = activeEntities[i];
+                        if (ent.type === 'platform') {
+                            const dz = Math.abs(ent.mesh.position.z);
+                            const dx = Math.abs(ent.mesh.position.x - gameState.playerX);
+                            if (dz < ent.halfDepth && dx < 1.05 && gameState.playerY >= ent.topY - 0.35 && gameState.velocityY <= 0) {
+                                groundHeight = Math.max(groundHeight, ent.topY);
+                            }
+                        }
+                    }
+                }
+
+                if (gameState.playerY > groundHeight || !gameState.isGrounded) {
+                    gameState.velocityY += GRAVITY * delta;
+                    gameState.playerY += gameState.velocityY * delta;
+                    if (gameState.playerY <= groundHeight) {
+                        gameState.playerY = groundHeight;
+                        gameState.velocityY = 0;
+                        gameState.isGrounded = true;
+                    } else {
+                        gameState.isGrounded = false;
+                    }
+                } else {
+                    gameState.playerY = groundHeight;
+                    gameState.isGrounded = true;
+                }
+
+                playerGroup.position.set(gameState.playerX, gameState.playerY, 0);
+
+                if (isRacing) {
+                    carGroup.rotation.z = -diffX * 0.14;
+                    carGroup.rotation.y = -diffX * 0.12;
+                    for (let w = 0; w < carWheels.length; w++) {
+                        carWheels[w].rotation.x -= delta * (gameState.speed * 0.9);
+                    }
+                } else {
+                    bodyPivot.rotation.z = -diffX * 0.18;
+                    bodyPivot.rotation.x = 0.14;
+
+                    if (gameState.isGrounded) {
+                        gameState.runPhase += delta * (gameState.speed * 0.52);
+                        const swing = Math.sin(gameState.runPhase) * 0.85;
+                        leftLeg.rotation.x = swing;
+                        rightLeg.rotation.x = -swing;
+                        leftArm.rotation.x = -swing * 0.8;
+                        rightArm.rotation.x = swing * 0.8;
+                        bodyPivot.position.y = 1.05 + Math.abs(Math.cos(gameState.runPhase)) * 0.14;
+                    } else {
+                        leftLeg.rotation.x = 0.45;
+                        rightLeg.rotation.x = -0.35;
+                        leftArm.rotation.x = -0.9;
+                        rightArm.rotation.x = -0.9;
+                    }
+                }
+
+                if (shieldBubble.visible) {
+                    shieldBubble.rotation.y += delta * 2.5;
+                    shieldBubble.rotation.x += delta * 1.4;
+                }
+
+                gameState.spawnCooldown -= stepDist;
+                if (gameState.spawnCooldown <= 0) {
+                    spawnWave(-145);
+                    gameState.spawnCooldown = lvl.spawnGapMin + Math.random() * (lvl.spawnGapMax - lvl.spawnGapMin);
+                }
+
+                for (let idx = activeEntities.length - 1; idx >= 0; idx--) {
+                    const ent = activeEntities[idx];
+                    const relSpeed = ent.extraSpeed ? Math.max(8, gameState.speed - ent.extraSpeed) : gameState.speed;
+                    ent.mesh.position.z += relSpeed * delta;
+
+                    if (ent.subType === 'goomba' || ent.subType === 'koopa') {
+                        ent.mesh.rotation.z = Math.sin(elapsed * 12 + idx) * 0.12;
+                    }
+
+                    if (ent.type === 'coin' || ent.type === 'shield' || ent.type === 'magnet') {
+                        ent.mesh.rotation.y += delta * 3.5;
+
+                        if (ent.type === 'coin' && gameState.magnetTimeLeft > 0 && ent.mesh.position.z > -24 && ent.mesh.position.z < 3) {
+                            ent.mesh.position.x += (gameState.playerX - ent.mesh.position.x) * Math.min(1, delta * 11);
+                            ent.mesh.position.y += ((gameState.playerY + 1.0) - ent.mesh.position.y) * Math.min(1, delta * 11);
+                        }
+                    }
+
+                    const dz = Math.abs(ent.mesh.position.z);
+                    const dx = Math.abs(ent.mesh.position.x - gameState.playerX);
+
+                    if (ent.type === 'coin') {
+                        if (dz < 1.1 && dx < 1.05 && Math.abs(ent.mesh.position.y - (gameState.playerY + 0.9)) < 1.35) {
+                            gameState.coins += char.coinMultiplier;
+                            gameState.combo = Math.min(20, gameState.combo + 1);
+                            if (gameState.combo > gameState.maxCombo) gameState.maxCombo = gameState.combo;
+                            gameState.comboTimer = 3.2;
+                            gameState.score += 25 * gameState.combo * char.coinMultiplier;
+
+                            SoundFX.coin(gameState.combo);
+                            spawnBurstParticles(ent.mesh.position.x, ent.mesh.position.y, ent.mesh.position.z, 0xfbbf24, 7);
+
+                            scene.remove(ent.mesh);
+                            activeEntities.splice(idx, 1);
+                            continue;
+                        }
+                    } else if (ent.type === 'shield') {
+                        if (dz < 1.2 && dx < 1.1) {
+                            gameState.hasShield = true;
+                            shieldBubble.visible = true;
+                            gameState.score += 100;
+                            SoundFX.powerup();
+                            spawnBurstParticles(ent.mesh.position.x, 1.1, ent.mesh.position.z, 0x22d3ee, 14);
+
+                            scene.remove(ent.mesh);
+                            activeEntities.splice(idx, 1);
+                            continue;
+                        }
+                    } else if (ent.type === 'magnet') {
+                        if (dz < 1.2 && dx < 1.1) {
+                            gameState.magnetTimeLeft = 10.0;
+                            gameState.score += 100;
+                            SoundFX.powerup();
+                            spawnBurstParticles(ent.mesh.position.x, 1.1, ent.mesh.position.z, 0xe879f9, 14);
+
+                            scene.remove(ent.mesh);
+                            activeEntities.splice(idx, 1);
+                            continue;
+                        }
+                    } else if (ent.type === 'obstacle') {
+                        if (dz < ent.halfDepth + 0.35 && dx < 0.95) {
+                            // Di Level 2 Mario: menginjak Goomba/Koopa dari atas memantulkan pemain & memberi bonus skor
+                            if (ent.stompable && gameState.velocityY < 0 && gameState.playerY >= ent.hitHeight - 0.35) {
+                                gameState.velocityY = BASE_JUMP_VELOCITY * 0.85;
+                                gameState.isGrounded = false;
+                                gameState.score += 120;
+                                SoundFX.stomp();
+                                spawnBurstParticles(ent.mesh.position.x, 0.7, ent.mesh.position.z, 0xfacc15, 14);
+                                scene.remove(ent.mesh);
+                                activeEntities.splice(idx, 1);
+                                continue;
+                            }
+
+                            if (gameState.playerY < ent.hitHeight - 0.12) {
+                                if (gameState.hasShield) {
+                                    gameState.hasShield = false;
+                                    shieldBubble.visible = false;
+                                    gameState.cameraShake = 0.35;
+                                    SoundFX.shieldBreak();
+                                    spawnBurstParticles(ent.mesh.position.x, 1.0, ent.mesh.position.z, 0x00f0ff, 22);
+
+                                    scene.remove(ent.mesh);
+                                    activeEntities.splice(idx, 1);
+                                    continue;
+                                } else {
+                                    endGame();
+                                    return;
+                                }
+                            }
+                        }
+                    }
+
+                    if (ent.mesh.position.z > 14) {
+                        scene.remove(ent.mesh);
+                        activeEntities.splice(idx, 1);
+                    }
+                }
+
+                updateHUD();
+            }
+
+            /**
+             * Render Kartu Pilihan Karakter & Zona/Level
+             */
+            function renderSelectorCards() {
+                const charGrid = document.getElementById('character-grid');
+                charGrid.innerHTML = '';
+
+                Object.values(CHARACTERS).forEach((char) => {
+                    const selected = char.id === gameState.selectedCharacterId;
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = `p-2.5 rounded-2xl border text-left transition cursor-pointer ${
+                        selected
+                            ? 'bg-cyan-500/20 border-cyan-400 shadow-lg'
+                            : 'bg-slate-950/75 border-slate-800 hover:border-slate-600'
+                    }`;
+                    btn.innerHTML = `
+                        <div class="flex items-center justify-between gap-1">
+                            <span class="font-cyber text-xs font-extrabold text-white">${char.name}</span>
+                            <span class="w-2.5 h-2.5 rounded-full" style="background-color:#${char.visorColor.toString(16).padStart(6, '0')}"></span>
+                        </div>
+                        <div class="text-[11px] text-cyan-300 font-semibold mt-0.5">${char.role}</div>
+                        <div class="text-[10px] text-slate-400 mt-0.5 leading-snug">${char.statText}</div>
+                    `;
+                    btn.addEventListener('click', () => {
+                        SoundFX.unlock();
+                        gameState.selectedCharacterId = char.id;
+                        applyCharacterAppearance();
+                        renderSelectorCards();
+                    });
+                    charGrid.appendChild(btn);
+                });
+
+                const levelGrid = document.getElementById('level-grid');
+                levelGrid.innerHTML = '';
+
+                Object.values(LEVELS).forEach((lvl) => {
+                    const selected = lvl.id === gameState.selectedLevelId;
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = `p-2.5 rounded-2xl border text-left transition cursor-pointer ${
+                        selected
+                            ? 'bg-fuchsia-500/20 border-fuchsia-400 shadow-lg'
+                            : 'bg-slate-950/75 border-slate-800 hover:border-slate-600'
+                    }`;
+                    btn.innerHTML = `
+                        <div class="flex items-center justify-between gap-1">
+                            <span class="font-cyber text-xs font-extrabold text-white">${lvl.name}</span>
+                            <span class="text-[10px] px-1.5 py-0.5 rounded-md border font-semibold ${lvl.badgeColor}">${lvl.difficulty}</span>
+                        </div>
+                        <div class="text-[10px] text-slate-400 mt-0.5">${lvl.chapter}</div>
+                        <div class="text-[11px] text-fuchsia-200 font-semibold mt-0.5 truncate">${lvl.title}</div>
+                    `;
+                    btn.addEventListener('click', () => {
+                        SoundFX.unlock();
+                        gameState.selectedLevelId = lvl.id;
+                        gameState.currentLevelId = lvl.id;
+                        applyCharacterAppearance();
+                        applyLevelEnvironment(lvl.id);
+                        renderSelectorCards();
+                    });
+                    levelGrid.appendChild(btn);
+                });
+            }
+
+            function setupControls() {
+                window.addEventListener('keydown', (e) => {
+                    if (gameState.mode !== 'playing') {
+                        if (e.code === 'Enter' && gameState.mode === 'start') {
+                            e.preventDefault();
+                            startLevel(gameState.selectedLevelId, true);
+                        }
+                        return;
+                    }
+                    if (e.code === 'ArrowLeft' || e.code === 'KeyA') {
+                        e.preventDefault();
+                        moveLeft();
+                    } else if (e.code === 'ArrowRight' || e.code === 'KeyD') {
+                        e.preventDefault();
+                        moveRight();
+                    } else if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
+                        e.preventDefault();
+                        triggerJump();
+                    }
+                });
+
+                const canvas = renderer.domElement;
+                let touchStartX = 0;
+                let touchStartY = 0;
+
+                canvas.addEventListener('touchstart', (e) => {
+                    if (e.touches.length > 0) {
+                        touchStartX = e.touches[0].clientX;
+                        touchStartY = e.touches[0].clientY;
+                    }
+                }, { passive: true });
+
+                canvas.addEventListener('touchend', (e) => {
+                    if (gameState.mode !== 'playing' || e.changedTouches.length === 0) return;
+                    const dx = e.changedTouches[0].clientX - touchStartX;
+                    const dy = e.changedTouches[0].clientY - touchStartY;
+
+                    if (Math.abs(dx) < 18 && Math.abs(dy) < 18) {
+                        triggerJump();
+                    } else if (Math.abs(dx) > Math.abs(dy)) {
+                        if (dx < -24) moveLeft();
+                        else if (dx > 24) moveRight();
+                    } else if (dy < -24) {
+                        triggerJump();
+                    }
+                }, { passive: true });
+
+                document.getElementById('btn-left').addEventListener('click', moveLeft);
+                document.getElementById('btn-right').addEventListener('click', moveRight);
+                document.getElementById('btn-jump').addEventListener('click', triggerJump);
+
+                document.getElementById('start-btn').addEventListener('click', () => {
+                    startLevel(gameState.selectedLevelId, true);
+                });
+
+                document.getElementById('next-level-btn').addEventListener('click', () => {
+                    const currentLvl = getActiveLevel();
+                    if (currentLvl.nextLevelId && LEVELS[currentLvl.nextLevelId]) {
+                        startLevel(currentLvl.nextLevelId, false);
+                    }
+                });
+
+                document.getElementById('clear-menu-btn').addEventListener('click', showStartMenu);
+                document.getElementById('gameover-menu-btn').addEventListener('click', showStartMenu);
+
+                document.getElementById('restart-btn').addEventListener('click', () => {
+                    startLevel(gameState.currentLevelId, true);
+                });
+
+                document.getElementById('mute-btn').addEventListener('click', () => {
+                    const isMuted = SoundFX.toggleMute();
+                    document.getElementById('mute-icon').textContent = isMuted ? '🔇' : '🔊';
+                });
+
+                window.addEventListener('resize', () => {
+                    if (!renderer || !camera) return;
+                    const w = window.innerWidth || document.documentElement.clientWidth || 800;
+                    const h = window.innerHeight || document.documentElement.clientHeight || 600;
+                    camera.aspect = w / h;
+                    camera.updateProjectionMatrix();
+                    renderer.setSize(w, h, false);
+                });
+            }
+
+            function initGameScene() {
+                document.getElementById('start-highscore').textContent = gameState.highScore.toLocaleString('id-ID');
+                renderSelectorCards();
+
+                const container = document.getElementById('game-container');
+                const width = window.innerWidth || document.documentElement.clientWidth || 800;
+                const height = window.innerHeight || document.documentElement.clientHeight || 600;
+                const initLvl = LEVELS[gameState.selectedLevelId] || LEVELS[1];
+
+                try {
+                    renderer = new THREE.WebGLRenderer({ antialias: true });
+                } catch (err) {
+                    document.getElementById('engine-status').textContent = 'WebGL Tidak Didukung';
+                    document.getElementById('engine-status').classList.replace('text-emerald-400', 'text-rose-400');
+                    return;
+                }
+
+                renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+                renderer.setSize(width, height, false);
+                renderer.setClearColor(initLvl.env.bg, 1);
+
+                container.innerHTML = '';
+                container.appendChild(renderer.domElement);
+
+                scene = new THREE.Scene();
+                scene.background = new THREE.Color(initLvl.env.bg);
+                scene.fog = new THREE.FogExp2(initLvl.env.bg, initLvl.env.fogDensity);
+
+                camera = new THREE.PerspectiveCamera(55, width / height, 0.1, 220);
+                camera.position.set(0, 4.6, 8.2);
+
+                hemiLight = new THREE.HemisphereLight(initLvl.env.hemiSky, initLvl.env.hemiGround, initLvl.env.hemiIntensity);
+                scene.add(hemiLight);
+
+                const dir = new THREE.DirectionalLight(0xffffff, 0.95);
+                dir.position.set(10, 22, 14);
+                scene.add(dir);
+
+                clock = new THREE.Clock();
+                initMaterials();
+                buildCyberTrack();
+                buildPlayerEntities();
+                applyCharacterAppearance();
+                applyLevelEnvironment(initLvl.id);
+                setupControls();
+
+                function animate() {
+                    requestAnimationFrame(animate);
+                    const delta = Math.min(clock.getDelta(), 0.08);
+                    const elapsed = clock.getElapsedTime();
+                    updateGame(delta, elapsed);
+                    renderer.render(scene, camera);
+                }
+
+                animate();
+            }
+
+            window.addEventListener('load', function () {
+                loadThreeJS(
+                    initGameScene,
+                    function (errMsg) {
+                        const status = document.getElementById('engine-status');
+                        if (status) {
+                            status.textContent = errMsg;
+                            status.classList.replace('text-emerald-400', 'text-rose-400');
+                        }
+                    }
+                );
+            });
+        })();
+    </script>
+</body>
+</html>
